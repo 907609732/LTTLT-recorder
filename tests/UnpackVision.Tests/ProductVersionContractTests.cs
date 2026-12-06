@@ -37,7 +37,7 @@ public sealed class ProductVersionContractTests
     public void ReleaseNotesKeepUnsignedWindowsBuildInPrereleaseChannel()
     {
         var notes = File.ReadAllText(TestData("release-2.6.4.md"));
-        Assert.Contains("2.6.4 预发布说明", notes, StringComparison.Ordinal);
+        Assert.Contains("2.6.4 发行说明", notes, StringComparison.Ordinal);
         Assert.Contains("未取得可信 Authenticode 代码签名", notes, StringComparison.Ordinal);
         Assert.Contains("不能标记为正式稳定版", notes, StringComparison.Ordinal);
     }

@@ -68,6 +68,8 @@ Use the apps together to review purchases, parcel handling and after-sales cases
 
 ## Download and install
 
+[Code signing policy](docs/CODE_SIGNING.md)
+
 - [Windows installer v2.6.3](https://github.com/907609732/lingtu-recorder/releases/download/v2.6.3/EcommerceUnpackRecorder-win-Setup.exe)
 - [Android APK v2.6.3](https://github.com/907609732/lingtu-recorder/releases/download/v2.6.3/EcommerceUnpackRecorder-Android.apk)
 - [All releases and notes](https://github.com/907609732/lingtu-recorder/releases)

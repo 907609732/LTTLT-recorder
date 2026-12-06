@@ -69,6 +69,15 @@ public sealed class ReleaseConfigurationTests
         Assert.Contains("SIGNPATH_API_TOKEN", workflow, StringComparison.Ordinal);
         Assert.Contains("SIGNPATH_APPLICATION_ARTIFACT_CONFIGURATION_SLUG", workflow, StringComparison.Ordinal);
         Assert.Contains("SIGNPATH_INSTALLER_ARTIFACT_CONFIGURATION_SLUG", workflow, StringComparison.Ordinal);
+        Assert.Contains("github-artifact-id: ${{ steps.application_signing_input.outputs.artifact-id }}",
+            workflow, StringComparison.Ordinal);
+        Assert.Contains("github-artifact-id: ${{ steps.installer_signing_input.outputs.artifact-id }}",
+            workflow, StringComparison.Ordinal);
+        Assert.Equal(2, CountOccurrences(workflow, "output-artifact-directory: artifacts/signpath/"));
+        Assert.DoesNotContain("input-artifact-path:", workflow, StringComparison.Ordinal);
+        Assert.Equal(2, CountOccurrences(workflow, "-VerifySignature"));
+        Assert.Contains("draft: ${{ steps.release_channel.outputs.prerelease == 'false' }}",
+            workflow, StringComparison.Ordinal);
     }
 
     private static int CountOccurrences(string value, string search)
