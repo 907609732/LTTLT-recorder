@@ -66,6 +66,8 @@
 
 ## 下载与安装
 
+[代码签名政策（Code signing policy）](docs/CODE_SIGNING.md)
+
 - [Windows 安装器 v2.6.3](https://github.com/907609732/lingtu-recorder/releases/download/v2.6.3/EcommerceUnpackRecorder-win-Setup.exe)
 - [安卓 APK v2.6.3](https://github.com/907609732/lingtu-recorder/releases/download/v2.6.3/EcommerceUnpackRecorder-Android.apk)
 - [全部发布与版本说明](https://github.com/907609732/lingtu-recorder/releases)

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <zip-file>
+    <pe-file path="拆包智录.exe"><authenticode-sign /></pe-file>
+    <pe-file path="拆包智录.dll"><authenticode-sign /></pe-file>
+    <pe-file path="UnpackVision.Agent.Shared.dll"><authenticode-sign /></pe-file>
+    <pe-file path="UnpackVision.Application.dll"><authenticode-sign /></pe-file>
+    <pe-file path="UnpackVision.Core.dll"><authenticode-sign /></pe-file>
+    <pe-file path="UnpackVision.Infrastructure.dll"><authenticode-sign /></pe-file>
+    <pe-file path="Agent/UnpackVision.Agent.exe"><authenticode-sign /></pe-file>
+    <pe-file path="Agent/UnpackVision.Agent.dll"><authenticode-sign /></pe-file>
+    <pe-file path="Agent/UnpackVision.Agent.Shared.dll"><authenticode-sign /></pe-file>
+    <pe-file path="Service/拆包智录兼容同步服务.exe"><authenticode-sign /></pe-file>
+    <pe-file path="Service/拆包智录兼容同步服务.dll"><authenticode-sign /></pe-file>
+    <pe-file path="Service/UnpackVision.Core.dll"><authenticode-sign /></pe-file>
+    <pe-file path="Service/UnpackVision.Infrastructure.dll"><authenticode-sign /></pe-file>
+    <pe-file path="StationHost/拆包智录工位主机.exe"><authenticode-sign /></pe-file>
+    <pe-file path="StationHost/拆包智录工位主机.dll"><authenticode-sign /></pe-file>
+    <pe-file path="StationHost/UnpackVision.Application.dll"><authenticode-sign /></pe-file>
+    <pe-file path="StationHost/UnpackVision.Core.dll"><authenticode-sign /></pe-file>
+    <pe-file path="StationHost/UnpackVision.Infrastructure.dll"><authenticode-sign /></pe-file>
+  </zip-file>
+</artifact-configuration>
