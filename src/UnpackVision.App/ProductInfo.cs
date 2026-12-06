@@ -23,7 +23,7 @@ internal static class ProductInfo
     internal static string Version =>
         Assembly.GetExecutingAssembly().GetName().Version is { } version
             ? $"{version.Major}.{version.Minor}.{version.Build}"
-            : "2.6.3";
+            : "2.6.4";
 
     private static string ReadOptionalAsset(string relativePath)
     {
