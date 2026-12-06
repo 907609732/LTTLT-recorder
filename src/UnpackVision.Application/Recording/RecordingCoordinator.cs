@@ -23,6 +23,7 @@ public sealed class RecordingCoordinator
     private readonly IEventPublisher _eventPublisher;
     private readonly IClock _clock;
     private readonly string _connectorId;
+    private readonly IBarcodeRecognitionService? _barcodeReader;
     private RecordingSession? _session;
     private ScanRecord? _currentRecord;
     private string? _lastAcceptedScanValue;
@@ -34,7 +35,8 @@ public sealed class RecordingCoordinator
         IEventPublisher eventPublisher,
         IClock clock,
         ScannerProfile scannerProfile,
-        string connectorId = "excel")
+        string connectorId = "excel",
+        IBarcodeRecognitionService? barcodeReader = null)
     {
         _repository = repository;
         _recordingBackend = recordingBackend;
@@ -42,6 +44,7 @@ public sealed class RecordingCoordinator
         _clock = clock;
         ScannerProfile = scannerProfile;
         _connectorId = connectorId;
+        _barcodeReader = barcodeReader;
     }
 
     public ScannerProfile ScannerProfile { get; private set; }
@@ -50,6 +53,7 @@ public sealed class RecordingCoordinator
         : RecordingState.Idle;
     public ScanRecord? CurrentRecord => _currentRecord;
     public event EventHandler<ScanResult>? StateChanged;
+    public event EventHandler<FirstFrameCheck>? FirstFrameChecked;
 
     public void UpdateScannerProfile(ScannerProfile scannerProfile) => ScannerProfile = scannerProfile;
 
@@ -157,6 +161,65 @@ public sealed class RecordingCoordinator
         finally
         {
             _gate.Release();
+        }
+    }
+
+    /// <summary>
+    /// 扫码瞬间留证：抓一帧并回读面单条码。相机在 StartAsync 返回时可能还没吐出
+    /// 第一帧（TakeSnapshotAsync 会抛 InvalidOperationException），这里重试等待，
+    /// 而不把录像标记为失败——首帧属于增强能力，拍不到也要能正常录。
+    /// </summary>
+    private async Task CaptureFirstFrameAsync(ScanRecord record, CancellationToken cancellationToken)
+    {
+        const int maxAttempts = 5;
+        for (var attempt = 0; attempt < maxAttempts; attempt++)
+        {
+            try
+            {
+                record.FirstFramePath = await _recordingBackend.TakeSnapshotAsync(cancellationToken);
+                record.FirstFrameCapturedAt = _clock.Now;
+                record.FirstFrameCheck = await VerifyFirstFrameAsync(record, cancellationToken);
+                return;
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (InvalidOperationException) when (attempt < maxAttempts - 1)
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(200), cancellationToken);
+            }
+            catch (Exception)
+            {
+                record.FirstFrameCheck = FirstFrameCheck.Unreadable;
+                return;
+            }
+        }
+    }
+
+    private async Task<FirstFrameCheck> VerifyFirstFrameAsync(
+        ScanRecord record,
+        CancellationToken cancellationToken)
+    {
+        if (_barcodeReader is null || string.IsNullOrWhiteSpace(record.FirstFramePath))
+        {
+            return FirstFrameCheck.NotAttempted;
+        }
+
+        try
+        {
+            var codes = await _barcodeReader.RecognizeAsync(record.FirstFramePath, cancellationToken);
+            return FirstFrameMatcher.Match(codes, record.TrackingNo);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception)
+        {
+            // 识别服务本身出错时按“未识别”处理：界面提示人工确认，
+            // 不能当成“不符”去告警，否则相机抖一下就会误报。
+            return FirstFrameCheck.Unreadable;
         }
     }
 
@@ -284,9 +347,6 @@ public sealed class RecordingCoordinator
                 duplicate is null ? "record.started" : "record.duplicate",
                 record,
                 cancellationToken);
-            var prefix = switchedFromPrevious ? "上一单录像已保存；" : string.Empty;
-            var suffix = duplicate is null ? string.Empty : "；检测到重复单号";
-            return Notify(new ScanResult(ScanAction.Started, $"{prefix}已开始录制{suffix}", record));
         }
         catch (Exception ex)
         {
@@ -299,6 +359,26 @@ public sealed class RecordingCoordinator
             _currentRecord = null;
             return Notify(new ScanResult(ScanAction.Failed, $"启动录像失败：{ex.Message}", record));
         }
+
+        var prefix = switchedFromPrevious ? "上一单录像已保存；" : string.Empty;
+        var suffix = duplicate is null ? string.Empty : "；检测到重复单号";
+        var started = Notify(new ScanResult(ScanAction.Started, $"{prefix}已开始录制{suffix}", record));
+        try
+        {
+            // The coordinator gate keeps this snapshot bound to the current recording.
+            await CaptureFirstFrameAsync(record, cancellationToken);
+            await _repository.UpdateAsync(record, cancellationToken);
+        }
+        catch (Exception)
+        {
+            // Keep the active session. Completion can retry persisting any captured evidence.
+        }
+        if (record.FirstFrameCheck != FirstFrameCheck.NotAttempted)
+        {
+            FirstFrameChecked?.Invoke(this, record.FirstFrameCheck);
+        }
+
+        return started;
     }
 
     public async Task<ScanResult> EmergencyStopAsync(CancellationToken cancellationToken = default)
