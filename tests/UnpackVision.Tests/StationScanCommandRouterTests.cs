@@ -143,6 +143,7 @@ public sealed class StationScanCommandRouterTests : IDisposable
             Mode = DeviceOperatingMode.IssueRemote,
             DetectedAt = clock.Now.AddSeconds(12)
         });
+        var snapshotsBeforeManualCapture = backend.SnapshotCount;
         var snapshot = await router.RouteAsync(new ScanCommand
         {
             DeviceId = "phone-a",
@@ -153,7 +154,7 @@ public sealed class StationScanCommandRouterTests : IDisposable
         Assert.Equal(ScanCommandAction.IssueTagged, tagged.Action);
         Assert.Equal(new DateTimeOffset(2026, 7, 22, 10, 0, 12, TimeSpan.FromHours(8)), repository.Records[0].Tags.Single().TaggedAt);
         Assert.Equal(ScanCommandAction.SnapshotCaptured, snapshot.Action);
-        Assert.Equal(1, backend.SnapshotCount);
+        Assert.Equal(snapshotsBeforeManualCapture + 1, backend.SnapshotCount);
         Assert.Single(repository.Records[0].Snapshots);
 
         var undone = await router.RouteAsync(new ScanCommand

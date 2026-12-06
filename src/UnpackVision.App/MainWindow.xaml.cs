@@ -135,8 +135,10 @@ public partial class MainWindow : Window, ICameraConfigurationPreviewHost
                 _recordingBackend,
                 new NullEventPublisher(),
                 new SystemClock(),
-                _settings.Scanner);
+                _settings.Scanner,
+                barcodeReader: new ZxingBarcodeRecognitionService());
             _coordinator.StateChanged += Coordinator_OnStateChanged;
+            _coordinator.FirstFrameChecked += Coordinator_OnFirstFrameChecked;
             _scanCommandLedger = new SqliteScanCommandLedger(_storageOptions, new SystemClock());
             await _scanCommandLedger.InitializeAsync(_lifetime.Token);
             RebuildStationRouter();
@@ -324,6 +326,36 @@ public partial class MainWindow : Window, ICameraConfigurationPreviewHost
                 break;
         }
         ScannerInput.Focus();
+    }
+
+    /// <summary>
+    /// 首帧面单回读结果只做提示：通过时不额外播报，避免打断现场扫码节奏；
+    /// 不符时立刻语音告警，这是本功能唯一需要打断操作的场景。
+    /// </summary>
+    private void Coordinator_OnFirstFrameChecked(object? sender, FirstFrameCheck check) =>
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (ReferenceEquals(sender, _coordinator))
+            {
+                AnnounceFirstFrame(check);
+            }
+        });
+
+    private void AnnounceFirstFrame(FirstFrameCheck check)
+    {
+        switch (check)
+        {
+            case FirstFrameCheck.Match:
+                FooterText.Text = "面单校验通过";
+                break;
+            case FirstFrameCheck.Mismatch:
+                FooterText.Text = "面单与单号不符，请核对包裹";
+                Speak("面单与单号不符，请核对包裹");
+                break;
+            case FirstFrameCheck.Unreadable:
+                FooterText.Text = "面单未识别，请人工确认";
+                break;
+        }
     }
 
     private void Updates_OnUpdateReady(object? sender, EventArgs e) =>
@@ -1472,8 +1504,10 @@ public partial class MainWindow : Window, ICameraConfigurationPreviewHost
             _recordingBackend,
             new NullEventPublisher(),
             new SystemClock(),
-            _settings.Scanner);
+            _settings.Scanner,
+            barcodeReader: new ZxingBarcodeRecognitionService());
         _coordinator.StateChanged += Coordinator_OnStateChanged;
+        _coordinator.FirstFrameChecked += Coordinator_OnFirstFrameChecked;
         RebuildStationRouter();
         PopulateCameraSourceSelector();
         BuildCameraPreviewGrid();
@@ -1529,8 +1563,10 @@ public partial class MainWindow : Window, ICameraConfigurationPreviewHost
                 _recordingBackend,
                 new NullEventPublisher(),
                 new SystemClock(),
-                _settings.Scanner);
+                _settings.Scanner,
+                barcodeReader: new ZxingBarcodeRecognitionService());
             _coordinator.StateChanged += Coordinator_OnStateChanged;
+            _coordinator.FirstFrameChecked += Coordinator_OnFirstFrameChecked;
             RebuildStationRouter();
             BuildCameraPreviewGrid();
             if (_settings.ShowLivePreview)

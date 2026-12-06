@@ -1,3 +1,4 @@
+/.local/
 .dotnet/
 .dotnet-home/
 .nuget/

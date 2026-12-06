@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$Version = '2.6.3',
+    [string]$Version = '2.6.4',
     [string]$AndroidApk,
     [string]$OutputDirectory,
     [switch]$SkipPublish,
