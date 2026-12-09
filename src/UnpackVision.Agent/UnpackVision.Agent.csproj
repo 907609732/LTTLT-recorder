@@ -9,6 +9,6 @@
     <ProjectReference Include="../UnpackVision.Agent.Shared/UnpackVision.Agent.Shared.csproj" />
     <PackageReference Include="ModelContextProtocol" Version="2.4.0" />
     <PackageReference Include="System.CommandLine" Version="2.0.15" />
-    <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="11.0.1" />
   </ItemGroup>
 </Project>
